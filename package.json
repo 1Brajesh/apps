@@ -1,0 +1,12 @@
+{
+  "name": "appslist",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "shots": "node scripts/shoot.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.48.2"
+  }
+}

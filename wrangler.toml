@@ -1,0 +1,7 @@
+name = "apps"
+compatibility_date = "2025-02-14"
+workers_dev = true
+routes = [{ pattern = "apps.brajesh.com", custom_domain = true }]
+
+[assets]
+directory = "./public"
