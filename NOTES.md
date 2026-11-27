@@ -50,5 +50,8 @@ Music and Travel are reachable only at *.engineerbk.workers.dev. Giving them mus
 - The page sets `[hidden] { display: none !important; }`. Without it, the closed detail card (`.overlay`, display: grid) still blocks every click.
 - The Claude artifact preview didn't show the images (served as separate files). The real site and the self-contained mock are fine.
 
+## Where we left off
+2026-11-27: first version live. The user called it "a nice start." No open task. See CLAUDE.md for possible next steps.
+
 ## Deploy log
 - 2026-11-27: first deploy, Worker `apps` on apps.brajesh.com (version bd99a81f). Checked: page and images return 200.
