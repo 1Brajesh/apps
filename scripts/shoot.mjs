@@ -29,6 +29,21 @@ const jobs = [
   ['starwake', 'https://starwake.brajesh.com', wide],
   ['kungfu2', 'https://kungfu2.brajesh.com', wide],
   ['kungfu', 'https://kungfu.brajesh.com', wide],
+  // GitHub Pages sites, shown on the GitHub shelf (endpa.in is down, so ZPN has a drawn cover)
+  ['gh-miamievents', 'https://1brajesh.github.io/miamievents/', phone],
+  ['gh-moviebot', 'https://1brajesh.github.io/movieBot/', phone],
+  ['gh-bookbot', 'https://1brajesh.github.io/bookbot/', phone],
+  ['gh-relocation', 'https://1brajesh.github.io/relocation/', phone],
+  ['gh-health', 'https://1brajesh.github.io/health/', phone],
+  ['gh-stockbot', 'https://1brajesh.github.io/Stockbot/', phone],
+  ['gh-restaurantbot', 'https://1brajesh.github.io/restaurantBot/', phone],
+  ['gh-votingbot', 'https://1brajesh.github.io/votingBot/', phone],
+  ['gh-futurepredictions', 'https://1brajesh.github.io/futurepredictions/', phone],
+  ['gh-grokcarbot', 'https://1brajesh.github.io/grokcarbot/', phone],
+  ['gh-tripsplan', 'https://1brajesh.github.io/tripsplan/', phone],
+  ['gh-cowpea', 'https://cowpea.org', phone],
+  ['gh-paintest', 'https://paintest.org', phone],
+  ['gh-healyourpain', 'https://healyourpa.in', phone],
 ];
 const only = process.argv.slice(2);
 

@@ -9,7 +9,7 @@ Read `NOTES.md` first. It has the design decisions, the shelf lineup, how to add
 - **Memory rule (from the user):** save everything about this project in this folder (this file, NOTES.md and the appslist project memory), not in the parent Coding folder's memory.
 
 ## Where we left off (2026-11-27)
-The user called the first live version "a nice start." There's no open task. Possible next steps, if the user wants them:
+The user called the first live version "a nice start." Then a GitHub book was added that opens a shelf of 15 GitHub Pages sites (see NOTES.md). **Open task:** the user will come back to sort those sites into real shelves. Other possible next steps:
 - Swap the drawn covers of private apps for real screenshots from inside them (the user would need to send these).
 - Give Music and Travel brajesh.com subdomains (they're on workers.dev now).
 - Re-run `npm run shots` when sites change.

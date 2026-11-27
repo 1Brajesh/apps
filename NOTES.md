@@ -30,13 +30,20 @@ Named by the user: apps.brajesh.com. Started 2026-11-27.
   - music: the real song cover `music/covers/mafia-night-mode.jpg` with a record behind it. The other two files in that folder are empty.
 - Idea: if the user sends screenshots from inside the private apps, swap them in for the drawn covers.
 
-## Shelves (17 sites)
+## Shelves (17 sites + GitHub shelf of 15)
 - Writing & speaking: Brajesh Poems, Speech Manager (private), Speech Timer
 - Games: Starwake, KungFu, KungFu 2, Chess Board, TheRaisin
 - Practice & play: Affirmations, Bachata and Music (all private)
 - Maps & the world: World Resource Globe, Travel (private), Relocate (private)
 - Money & memory: StocksFin (invite-only), SinkIt (sinkit.in; the repo is called `mem`)
 - Family: Dr. Bir Bahadur Singh (memorial)
+
+### GitHub shelf (added 2026-11-27, not sorted yet)
+A 7th shelf, "GitHub", holds one book, **GitHub**. Clicking it opens a drawer shelf ("On GitHub") below with 15 GitHub Pages sites (the `GH` array; `toggleDrawer()`). The user wanted to just *see* them for now and will sort them into real shelves later.
+- At 1brajesh.github.io/<repo>: miamievents, movieBot, bookbot, relocation (not the same as Relocate/moving), health, Stockbot, restaurantBot, votingBot, futurepredictions, grokcarbot, tripsplan.
+- On their own domains: cowpea (cowpea.org), paintest (paintest.org), healyourpain (healyourpa.in), ZPN (endpa.in, **down** on 2026-11-27, so it has a drawn "Offline" cover).
+- Covers are `img/gh-*.jpg` (jobs in `shoot.mjs`). The detail card shows a link to each repo (`repo` field).
+- The `health` repo is a personal supplement list. The user said to add everything anyway.
 
 Left off on purpose: ideas.sinkit.in, ideas.stocksf.in, simulation-globe-staging, kungfu-relay, stocksfin and stocksfin-beta (shown as one book, stocksf.in).
 Music and Travel are reachable only at *.engineerbk.workers.dev. Giving them music./travel.brajesh.com addresses would look cleaner on the shelf.
@@ -51,7 +58,8 @@ Music and Travel are reachable only at *.engineerbk.workers.dev. Giving them mus
 - The Claude artifact preview didn't show the images (served as separate files). The real site and the self-contained mock are fine.
 
 ## Where we left off
-2026-11-27: first version live. The user called it "a nice start." No open task. See CLAUDE.md for possible next steps.
+2026-11-27: first version live, then the GitHub shelf (15 Pages sites behind a GitHub book) was added. The user will sort those sites into real shelves later. The user called it "a nice start." No open task. See CLAUDE.md for possible next steps.
 
 ## Deploy log
 - 2026-11-27: first deploy, Worker `apps` on apps.brajesh.com (version bd99a81f). Checked: page and images return 200.
+- 2026-11-27: GitHub book + drawer shelf of 15 GitHub Pages sites (version 37868e53). Checked: page and gh-* images return 200.
