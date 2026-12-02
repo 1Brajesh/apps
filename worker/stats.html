@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Visitor stats</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='6' width='7' height='20' rx='1' fill='%231F5E8C'/%3E%3Crect x='12.5' y='4' width='7' height='22' rx='1' fill='%23E4572E'/%3E%3Crect x='21' y='8' width='7' height='18' rx='1' fill='%23D9A21B'/%3E%3Crect x='2' y='26' width='28' height='3' fill='%23B4804F'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+[hidden] { display: none !important; }
+/* Layout: header with period switch, a KPI row, one visits-over-time chart, then a ranked table of every site (click a row for details) */
+:root {
+  --bg: #E3E7EB;
+  --panel: #F7F8FA;
+  --fg: #1C2229;
+  --muted: #56616D;
+  --faint: #8A95A1;
+  --line: #D3D9DF;
+  --grid: #E4E8EC;
+  --chip: #D9DFE5;
+  --accent: #1F5E8C;
+  --accent-soft: rgba(31, 94, 140, .12);
+  --bar-track: #E6EAEE;
+  --bad: #A23B2A;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15191E; --panel: #20262E; --fg: #E6EAEE; --muted: #9AA5B1; --faint: #6F7A86;
+    --line: #333C46; --grid: #2A323B; --chip: #2C343E; --accent: #7DB8E8; --accent-soft: rgba(125, 184, 232, .14);
+    --bar-track: #2A323B; --bad: #F08A78; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15191E; --panel: #20262E; --fg: #E6EAEE; --muted: #9AA5B1; --faint: #6F7A86;
+  --line: #333C46; --grid: #2A323B; --chip: #2C343E; --accent: #7DB8E8; --accent-soft: rgba(125, 184, 232, .14);
+  --bar-track: #2A323B; --bad: #F08A78; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font: 400 1rem/1.5 var(--body);
+  padding: 40px max(16px, env(safe-area-inset-right, 0px)) 56px max(16px, env(safe-area-inset-left, 0px));
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 28px; }
+
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px; }
+.intro { display: grid; gap: 8px; min-width: 0; }
+.eyebrow { margin: 0; font: 400 .78rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.eyebrow a { color: inherit; }
+h1 { margin: 0; font: 800 clamp(2.2rem, 6vw, 3.2rem)/1 var(--display); letter-spacing: -.02em; }
+.lede { margin: 0; color: var(--muted); max-width: 60ch; }
+.controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.seg { display: inline-flex; padding: 4px; gap: 4px; border-radius: 999px; background: var(--chip); }
+.seg button { font: 500 .88rem var(--body); color: var(--muted); background: transparent; border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--panel); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.seg button:focus-visible, .rowbtn:focus-visible, .chart:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.signout { color: var(--muted); font-size: .88rem; }
+
+.card { background: var(--panel); border-radius: 14px; padding: 20px; box-shadow: 0 1px 2px rgba(0,0,0,.05); min-width: 0; }
+.card h2 { margin: 0 0 4px; font: 600 1.15rem var(--display); letter-spacing: -.01em; }
+.card .sub { margin: 0 0 14px; color: var(--muted); font-size: .88rem; }
+
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi { background: var(--panel); border-radius: 14px; padding: 16px 18px; display: grid; gap: 2px; min-width: 0; }
+.kpi .label { font-size: .82rem; color: var(--muted); }
+.kpi .value { font: 600 2rem/1.15 var(--body); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.kpi .value.small { font-size: 1.15rem; line-height: 1.5; letter-spacing: 0; }
+.kpi .note { font-size: .8rem; color: var(--faint); }
+
+.chartbox { position: relative; }
+.chart { display: block; width: 100%; height: 240px; touch-action: pan-y; }
+.chart text { font: 400 11px var(--body); fill: var(--muted); font-variant-numeric: tabular-nums; }
+.tip {
+  position: absolute; top: 0; pointer-events: none; background: var(--fg); color: var(--bg);
+  border-radius: 8px; padding: 8px 10px; font-size: .82rem; line-height: 1.35; white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0,0,0,.2); transform: translateX(-50%);
+}
+.tip b { font-weight: 600; }
+details.tableview { margin-top: 10px; font-size: .88rem; }
+details.tableview summary { cursor: pointer; color: var(--muted); }
+details.tableview table { margin-top: 8px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+details.tableview td, details.tableview th { padding: 3px 14px 3px 0; text-align: left; border-bottom: 1px solid var(--grid); }
+details.tableview .scroll { max-height: 260px; overflow: auto; }
+
+.sites { width: 100%; border-collapse: collapse; }
+.sites th { text-align: left; font: 500 .78rem var(--body); color: var(--muted); padding: 0 8px 8px; border-bottom: 1px solid var(--line); }
+.sites th.num, .sites td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.sites td { padding: 0 8px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+.sites tr.zero td { color: var(--faint); }
+.sites tr.divider td { padding: 18px 8px 6px; font-size: .8rem; color: var(--muted); border-bottom: 1px solid var(--line); }
+.rowbtn { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 0; cursor: pointer; min-width: 0; }
+.rowbtn .chev { flex: none; width: 10px; color: var(--faint); transition: transform .15s; }
+.rowbtn[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.name { display: grid; min-width: 0; }
+.name b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name small { font: 400 .76rem var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag { font: 500 .68rem var(--body); color: var(--muted); background: var(--chip); border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: 1px; }
+.visits { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.bar { width: 96px; height: 6px; border-radius: 3px; background: var(--bar-track); flex: none; overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.spark { display: block; width: 96px; height: 26px; margin-left: auto; }
+.col-trend, .col-views { width: 1%; white-space: nowrap; }
+@media (max-width: 640px) {
+  .col-trend, .sites td.trend, .col-views, .sites td.views { display: none; }
+  .bar { width: 48px; }
+}
+
+tr.detail td { padding: 4px 8px 18px 26px; background: transparent; }
+.dgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px 24px; }
+.dgrid h3 { margin: 0 0 6px; font: 500 .8rem var(--body); color: var(--muted); }
+.dlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: .86rem; }
+.dlist li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; }
+.dlist li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dlist li span.n { font-variant-numeric: tabular-nums; color: var(--muted); }
+.dlist li .bar { grid-column: 1 / -1; width: 100%; height: 4px; }
+.dlist .none { color: var(--faint); }
+
+.state { color: var(--muted); padding: 20px 0; }
+.state.err { color: var(--bad); }
+.loading { opacity: .55; transition: opacity .2s; }
+footer { color: var(--muted); font-size: .84rem; line-height: 1.55; display: grid; gap: 4px; }
+footer p { margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="intro">
+      <p class="eyebrow"><a href="/">apps.brajesh.com</a> · private</p>
+      <h1>Visitors</h1>
+      <p class="lede">How many people visited each site, from Cloudflare Web Analytics.</p>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Time period">
+        <button type="button" data-range="24h" aria-pressed="false">24 hours</button>
+        <button type="button" data-range="7d" aria-pressed="true">7 days</button>
+        <button type="button" data-range="30d" aria-pressed="false">30 days</button>
+        <button type="button" data-range="90d" aria-pressed="false">90 days</button>
+      </div>
+      <a class="signout" href="/stats/logout">Sign out</a>
+    </div>
+  </header>
+
+  <p class="state" id="state">Loading…</p>
+
+  <div id="content" hidden>
+    <div style="display:grid;gap:28px">
+      <section class="kpis" aria-label="Totals">
+        <div class="kpi"><span class="label">Visits</span><span class="value" id="k-visits">–</span><span class="note" id="k-visits-note"></span></div>
+        <div class="kpi"><span class="label">Page views</span><span class="value" id="k-views">–</span><span class="note" id="k-views-note"></span></div>
+        <div class="kpi"><span class="label">Most visited</span><span class="value small" id="k-top">–</span><span class="note" id="k-top-note"></span></div>
+        <div class="kpi"><span class="label">Sites with visits</span><span class="value" id="k-sites">–</span><span class="note" id="k-sites-note"></span></div>
+      </section>
+
+      <section class="card" aria-labelledby="trend-h">
+        <h2 id="trend-h">Visits over time</h2>
+        <p class="sub" id="trend-sub">All sites together.</p>
+        <div class="chartbox">
+          <svg class="chart" id="chart" tabindex="0" role="img" aria-labelledby="trend-h"></svg>
+          <div class="tip" id="tip" hidden></div>
+        </div>
+        <details class="tableview"><summary>Show as a table</summary><div class="scroll"><table id="trend-table"></table></div></details>
+      </section>
+
+      <section class="card" aria-labelledby="sites-h">
+        <h2 id="sites-h">Every site</h2>
+        <p class="sub">Most visited first. Click a site for its top pages, where visitors came from, countries and devices.</p>
+        <table class="sites">
+          <thead><tr><th>Site</th><th class="num">Visits</th><th class="num col-views">Page views</th><th class="num col-trend">Trend</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <p>A visit is one person arriving at a site; page views count every page they open. Cloudflare sometimes samples page loads and scales them up, so treat the numbers as close estimates.</p>
+    <p id="foot-time">Daily numbers use UTC days.</p>
+  </footer>
+</div>
+
+<script>
+// Every site on the shelf. A site's visits are the sum over its hosts.
+// GitHub Pages sites all share one host, so they're matched by their first path segment (repo).
+// Keep in step with BOOKS / GH in public/index.html. Hosts not listed here still show, under their own name.
+const APPS = [
+  { title: "Brajesh Poems", hosts: ["brajesh.com", "www.brajesh.com"] },
+  { title: "Speech Manager", hosts: ["speeches.brajesh.com"] },
+  { title: "Speech Timer", hosts: ["timer.brajesh.com"] },
+  { title: "Starwake", hosts: ["starwake.brajesh.com"] },
+  { title: "KungFu", hosts: ["kungfu.brajesh.com"] },
+  { title: "KungFu 2", hosts: ["kungfu2.brajesh.com"] },
+  { title: "Chess Board", hosts: ["chess.brajesh.com"] },
+  { title: "TheRaisin", hosts: ["therais.in", "www.therais.in"] },
+  { title: "Affirmations", hosts: ["affirmations.brajesh.com"] },
+  { title: "Bachata", hosts: ["bachata.brajesh.com"] },
+  { title: "Music", hosts: ["music.engineerbk.workers.dev"] },
+  { title: "Tonight", hosts: ["talktowo.men", "www.talktowo.men", "girlfriend.brajesh.com"] },
+  { title: "World Resource Globe", hosts: ["globe.brajesh.com"] },
+  { title: "Travel", hosts: ["travel.engineerbk.workers.dev"] },
+  { title: "Relocate", hosts: ["moving.brajesh.com"] },
+  { title: "StocksFin", hosts: ["stocksf.in", "www.stocksf.in", "app.stocksf.in"] },
+  { title: "SinkIt", hosts: ["sinkit.in", "www.sinkit.in"] },
+  { title: "Dr. Bir Bahadur Singh", hosts: ["drbbsingh.com", "www.drbbsingh.com"] },
+  { title: "This bookshelf", hosts: ["apps.brajesh.com"] },
+  { title: "Miami Events", repo: "miamievents" },
+  { title: "Movie Shelf", repo: "movieBot" },
+  { title: "My Bookshelf", repo: "bookbot" },
+  { title: "Relocation Research", repo: "relocation" },
+  { title: "Health Tracker", repo: "health" },
+  { title: "Stock Bot", repo: "Stockbot" },
+  { title: "Restaurant List", repo: "restaurantBot" },
+  { title: "Inventions Through History", repo: "futurepredictions" },
+  { title: "Words of Wisdom", repo: "grokcarbot" },
+  { title: "Trips Plan", repo: "tripsplan" },
+  { title: "Cowpea", hosts: ["cowpea.org", "www.cowpea.org"], github: true },
+  { title: "Pain Test", hosts: ["paintest.org", "www.paintest.org"], github: true },
+  { title: "Heal Your Pain", hosts: ["healyourpa.in", "www.healyourpa.in"], github: true },
+];
+
+const $ = (id) => document.getElementById(id);
+const fmt = new Intl.NumberFormat("en-US");
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+let range = ["24h", "7d", "30d", "90d"].includes(store.get("stats-range")) ? store.get("stats-range") : "7d";
+let current = null;           // { data, apps, buckets, total }
+const detailCache = new Map();
+
+// ---------- data ----------
+
+function buckets(data) {
+  const out = [];
+  const start = new Date(data.start), end = new Date(data.end);
+  if (data.step === "hour") {
+    for (let t = +start; t < +end; t += 3600e3) out.push(new Date(t).toISOString().slice(0, 13) + ":00:00Z");
+  } else {
+    for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) out.push(d.toISOString().slice(0, 10));
+  }
+  return out;
+}
+const bucketKey = (t, step) => step === "hour" ? new Date(t).toISOString().slice(0, 13) + ":00:00Z" : t.slice(0, 10);
+
+function aggregate(data) {
+  const keys = buckets(data);
+  const index = new Map(keys.map((k, i) => [k, i]));
+  const byHost = new Map(), byRepo = new Map();
+  APPS.forEach((a, i) => { (a.hosts || []).forEach((h) => byHost.set(h, i)); if (a.repo) byRepo.set(a.repo.toLowerCase(), i); });
+  const apps = APPS.map((a) => ({ ...a, visits: 0, views: 0, series: new Array(keys.length).fill(0) }));
+  const extra = new Map();
+  const add = (app, r) => {
+    app.visits += r.visits; app.views += r.views;
+    const i = index.get(bucketKey(r.t, data.step));
+    if (i !== undefined) app.series[i] += r.visits;
+  };
+  const other = (key, make) => { if (!extra.has(key)) extra.set(key, { ...make, other: true, visits: 0, views: 0, series: new Array(keys.length).fill(0) }); return extra.get(key); };
+  for (const r of data.hosts) {
+    const host = r.host.toLowerCase();
+    add(byHost.has(host) ? apps[byHost.get(host)] : other(host, { title: host, hosts: [host] }), r);
+  }
+  for (const r of data.github) {
+    const seg = (r.path.split("/")[1] || "").toLowerCase();
+    if (byRepo.has(seg)) add(apps[byRepo.get(seg)], r);
+    else add(other("gh:" + seg, { title: `${data.githubHost}/${seg}`, repo: seg }), r);
+  }
+  const all = apps.concat([...extra.values()]).sort((a, b) => b.visits - a.visits || b.views - a.views || a.title.localeCompare(b.title));
+  const total = { visits: 0, views: 0, series: new Array(keys.length).fill(0) };
+  all.forEach((a) => { total.visits += a.visits; total.views += a.views; a.series.forEach((v, i) => total.series[i] += v); });
+  return { data, apps: all, buckets: keys, total };
+}
+
+async function load() {
+  const content = $("content");
+  if (current) content.classList.add("loading");
+  try {
+    const res = await fetch(`/api/stats?range=${range}`, { credentials: "same-origin" });
+    if (res.status === 401) { location.reload(); return; }
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+    current = aggregate(body);
+    render();
+    $("state").hidden = true; content.hidden = false;
+  } catch (e) {
+    $("state").hidden = false; $("state").className = "state err";
+    $("state").textContent = "Couldn't load the stats. " + e.message;
+    if (!current) content.hidden = true;
+  } finally {
+    content.classList.remove("loading");
+  }
+}
+
+// ---------- labels ----------
+
+const PERIOD = { "24h": "the last 24 hours", "7d": "the last 7 days", "30d": "the last 30 days", "90d": "the last 90 days" };
+function bucketLabel(k, step, long) {
+  if (step === "hour") return new Date(k).toLocaleTimeString("en-US", { hour: "numeric", ...(long ? { weekday: "short" } : {}) });
+  return new Date(k + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC", ...(long ? { weekday: "short" } : {}) });
+}
+const address = (a) => a.repo ? `1brajesh.github.io/${a.repo}` : a.hosts[0];
+const plural = (n, one, many) => `${fmt.format(n)} ${n === 1 ? one : many}`;
+
+// ---------- render ----------
+
+function render() {
+  const { apps, total, data } = current;
+  const visited = apps.filter((a) => a.visits > 0 || a.views > 0);
+  const shelf = apps.filter((a) => !a.other);
+  $("k-visits").textContent = fmt.format(total.visits);
+  $("k-visits-note").textContent = PERIOD[data.range];
+  $("k-views").textContent = fmt.format(total.views);
+  $("k-views-note").textContent = total.visits ? `${(total.views / total.visits).toFixed(1)} per visit` : "";
+  const top = apps[0];
+  $("k-top").textContent = top && top.visits ? top.title : "None yet";
+  $("k-top-note").textContent = top && top.visits ? plural(top.visits, "visit", "visits") : "";
+  $("k-sites").textContent = fmt.format(visited.filter((a) => !a.other).length);
+  $("k-sites-note").textContent = `of ${shelf.length} on the shelf`;
+  $("trend-sub").textContent = `All sites together, ${data.step === "hour" ? "by hour" : "by day"}.`;
+  $("foot-time").textContent = data.step === "hour" ? "Hours are shown in your local time." : "Daily numbers use UTC days.";
+  drawChart();
+  trendTable();
+  rows();
+}
+
+function trendTable() {
+  const { buckets: keys, total, data } = current;
+  $("trend-table").innerHTML = `<thead><tr><th>${data.step === "hour" ? "Hour" : "Day"}</th><th>Visits</th></tr></thead><tbody>` +
+    keys.map((k, i) => `<tr><td>${esc(bucketLabel(k, data.step, true))}</td><td>${fmt.format(total.series[i])}</td></tr>`).join("") + "</tbody>";
+}
+
+function niceMax(v) {
+  if (v <= 4) return 4;
+  const p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+}
+
+let hoverIndex = null;
+function drawChart() {
+  const svg = $("chart");
+  const { buckets: keys, total, data } = current;
+  const W = svg.clientWidth || 600, H = svg.clientHeight || 240;
+  const pad = { l: 40, r: 12, t: 12, b: 28 };
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const max = niceMax(Math.max(...total.series, 0));
+  const n = keys.length;
+  const x = (i) => pad.l + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
+  const y = (v) => pad.t + ih - (v / max) * ih;
+  const ticks = [0, max / 4, max / 2, (3 * max) / 4, max];
+  const grid = ticks.map((t) => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)" stroke-width="1"/>` +
+    `<text x="${pad.l - 8}" y="${y(t) + 4}" text-anchor="end">${fmt.format(Math.round(t))}</text>`).join("");
+  const labelEvery = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(iw / 72))));
+  const xl = keys.map((k, i) => (i % labelEvery === 0 || i === n - 1) && !(i !== n - 1 && n - 1 - i < labelEvery / 2)
+    ? `<text x="${x(i)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}">${esc(bucketLabel(k, data.step))}</text>` : "").join("");
+  const pts = total.series.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+  const line = `M${pts.join("L")}`;
+  const area = `${line}L${x(n - 1).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("aria-label", `Visits over ${PERIOD[data.range]}: ${fmt.format(total.visits)} in total, highest ${fmt.format(Math.max(...total.series, 0))} in one ${data.step}.`);
+  svg.innerHTML = grid + `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)" stroke-width="1"/>` +
+    `<path d="${area}" fill="var(--accent-soft)"/>` +
+    `<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` + xl +
+    `<g id="hover" visibility="hidden"><line id="h-line" y1="${pad.t}" y2="${pad.t + ih}" stroke="var(--faint)" stroke-width="1"/>` +
+    `<circle id="h-dot" r="5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/></g>` +
+    `<rect x="${pad.l - 6}" y="0" width="${iw + 12}" height="${H}" fill="transparent" id="hit"/>`;
+  svg._geo = { x, y, pad, iw, n };
+  if (hoverIndex !== null && hoverIndex < n) showHover(hoverIndex); else hideHover();
+}
+
+function showHover(i) {
+  const svg = $("chart"), g = svg._geo; if (!g) return;
+  const { buckets: keys, total, data } = current;
+  hoverIndex = i;
+  const hx = g.x(i), hy = g.y(total.series[i]);
+  svg.querySelector("#hover").setAttribute("visibility", "visible");
+  svg.querySelector("#h-line").setAttribute("x1", hx); svg.querySelector("#h-line").setAttribute("x2", hx);
+  svg.querySelector("#h-dot").setAttribute("cx", hx); svg.querySelector("#h-dot").setAttribute("cy", hy);
+  const tip = $("tip");
+  tip.innerHTML = `${esc(bucketLabel(keys[i], data.step, true))}<br><b>${plural(total.series[i], "visit", "visits")}</b>`;
+  tip.hidden = false;
+  const W = svg.clientWidth, tw = tip.offsetWidth;
+  tip.style.left = Math.min(Math.max(hx, tw / 2), W - tw / 2) + "px";
+  const above = hy - tip.offsetHeight - 12;
+  tip.style.top = (above >= 0 ? above : hy + 14) + "px";
+}
+function hideHover() {
+  hoverIndex = null; $("tip").hidden = true;
+  const h = $("chart").querySelector("#hover"); if (h) h.setAttribute("visibility", "hidden");
+}
+function indexAt(clientX) {
+  const svg = $("chart"), g = svg._geo, r = svg.getBoundingClientRect();
+  if (!g || g.n < 1) return null;
+  const px = clientX - r.left;
+  return Math.max(0, Math.min(g.n - 1, Math.round(((px - g.pad.l) / (g.iw || 1)) * (g.n - 1))));
+}
+$("chart").addEventListener("pointermove", (e) => { const i = indexAt(e.clientX); if (i !== null) showHover(i); });
+$("chart").addEventListener("pointerleave", hideHover);
+$("chart").addEventListener("keydown", (e) => {
+  if (!current) return;
+  const n = current.buckets.length;
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+    e.preventDefault();
+    const i = hoverIndex === null ? n - 1 : hoverIndex + (e.key === "ArrowRight" ? 1 : -1);
+    showHover(Math.max(0, Math.min(n - 1, i)));
+  } else if (e.key === "Escape") hideHover();
+});
+$("chart").addEventListener("focus", () => current && showHover(hoverIndex ?? current.buckets.length - 1));
+$("chart").addEventListener("blur", hideHover);
+new ResizeObserver(() => current && drawChart()).observe($("chart"));
+
+function spark(series) {
+  const n = series.length, max = Math.max(...series, 0);
+  if (!max) return `<svg class="spark" viewBox="0 0 96 26" aria-hidden="true"><line x1="1" x2="95" y1="24" y2="24" stroke="var(--grid)" stroke-width="2" stroke-linecap="round"/></svg>`;
+  const pts = series.map((v, i) => `${(1 + (n === 1 ? 47 : (i / (n - 1)) * 94)).toFixed(1)},${(24 - (v / max) * 21).toFixed(1)}`);
+  return `<svg class="spark" viewBox="0 0 96 26" aria-hidden="true"><path d="M${pts.join("L")}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+function rows() {
+  const { apps } = current;
+  const max = Math.max(...apps.map((a) => a.visits), 1);
+  const open = new Set([...document.querySelectorAll('.rowbtn[aria-expanded="true"]')].map((b) => b.dataset.key));
+  let html = "", dividerShown = false;
+  apps.forEach((a, i) => {
+    const zero = !a.visits && !a.views;
+    if (zero && !dividerShown) { html += `<tr class="divider"><td colspan="4">No visits in this period</td></tr>`; dividerShown = true; }
+    const key = a.repo ? "gh:" + a.repo : a.hosts[0];
+    const tag = a.other ? `<span class="tag">not on the shelf</span>` : a.repo || a.github ? `<span class="tag">GitHub</span>` : "";
+    html += `<tr class="${zero ? "zero" : ""}">
+      <td><button type="button" class="rowbtn" data-i="${i}" data-key="${esc(key)}" aria-expanded="false" aria-controls="d-${i}">
+        <svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5 7 5 3 8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="name"><b>${esc(a.title)}${tag}</b><small>${esc(address(a))}</small></span></button></td>
+      <td class="num"><div class="visits"><span>${fmt.format(a.visits)}</span><span class="bar" aria-hidden="true"><i style="width:${(a.visits / max) * 100}%"></i></span></div></td>
+      <td class="num views">${fmt.format(a.views)}</td>
+      <td class="trend">${spark(a.series)}</td></tr>
+      <tr class="detail" id="d-${i}" hidden><td colspan="4"></td></tr>`;
+  });
+  $("rows").innerHTML = html;
+  document.querySelectorAll(".rowbtn").forEach((b) => { if (open.has(b.dataset.key)) toggle(b); });
+}
+
+$("rows").addEventListener("click", (e) => { const b = e.target.closest(".rowbtn"); if (b) toggle(b); });
+
+async function toggle(btn) {
+  const a = current.apps[+btn.dataset.i];
+  const row = $("d-" + btn.dataset.i), cell = row.firstElementChild;
+  const opening = btn.getAttribute("aria-expanded") !== "true";
+  btn.setAttribute("aria-expanded", String(opening));
+  row.hidden = !opening;
+  if (!opening) return;
+  const params = new URLSearchParams({ range });
+  if (a.hosts) params.set("hosts", a.hosts.join(","));
+  if (a.repo) params.set("repo", a.repo);
+  const url = `/api/stats/detail?${params}`;
+  if (!detailCache.has(url)) {
+    cell.innerHTML = `<p class="state">Loading…</p>`;
+    detailCache.set(url, fetch(url, { credentials: "same-origin" }).then(async (r) => {
+      const body = await r.json(); if (!r.ok) throw new Error(body.error || `HTTP ${r.status}`); return body;
+    }));
+  }
+  try {
+    const d = await detailCache.get(url);
+    if (btn.getAttribute("aria-expanded") !== "true") return;
+    cell.innerHTML = `<div class="dgrid">${list("Top pages", d.pages, (n) => n || "/")}${list("Came from", d.referrers, (n) => n || "Direct or unknown")}${list("Countries", d.countries, country)}${list("Devices", d.devices, (n) => n ? n[0].toUpperCase() + n.slice(1) : "Unknown")}</div>`;
+  } catch (e) {
+    detailCache.delete(url);
+    cell.innerHTML = `<p class="state err">Couldn't load the details. ${esc(e.message)}</p>`;
+  }
+}
+
+const regionNames = (() => { try { return new Intl.DisplayNames(["en"], { type: "region" }); } catch { return null; } })();
+function country(code) {
+  if (!code) return "Unknown";
+  if (code === "T1") return "Tor network";
+  if (code === "XX") return "Unknown";
+  try { return regionNames?.of(code) || code; } catch { return code; }
+}
+
+function list(title, items, name) {
+  const shown = items.filter((r) => r.visits > 0 || r.views > 0);
+  if (!shown.length) return `<div><h3>${esc(title)}</h3><ul class="dlist"><li class="none">Nothing yet</li></ul></div>`;
+  const max = Math.max(...shown.map((r) => r.visits || r.views), 1);
+  return `<div><h3>${esc(title)}</h3><ul class="dlist">${shown.map((r) => `<li><span title="${esc(name(r.name))}">${esc(name(r.name))}</span><span class="n">${fmt.format(r.visits)}</span><span class="bar" aria-hidden="true"><i style="width:${((r.visits || r.views) / max) * 100}%"></i></span></li>`).join("")}</ul></div>`;
+}
+
+// ---------- period switch ----------
+
+function setRange(r) {
+  range = r; store.set("stats-range", r);
+  document.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.range === r)));
+  detailCache.clear(); hoverIndex = null;
+  load();
+}
+document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => b.dataset.range !== range && setRange(b.dataset.range)));
+document.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.range === range)));
+load();
+</script>
+</body>
+</html>

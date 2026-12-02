@@ -52,7 +52,8 @@ Music and Travel are reachable only at *.engineerbk.workers.dev. Giving them mus
 ## Adding a site
 1. Add an entry to `BOOKS` in `public/index.html`: `id`, `title`, `cat` (one of `CATS`), `url`, `addr`, `desc`, `h` (book height 0.9–1). Then add either `img` (with an optional `pos` crop and `zoom`) or `art` (a key in `ART`), plus `private: true` if it needs a sign-in.
 2. For a screenshot cover, add the site to `jobs` in `scripts/shoot.mjs` and run `npm run shots -- <name>`.
-3. Deploy.
+3. Add it to `APPS` in `worker/stats.html` (its hosts, or `repo` for a 1brajesh.github.io site).
+4. Deploy.
 
 ## Gotchas
 - The page sets `[hidden] { display: none !important; }`. Without it, the closed detail card (`.overlay`, display: grid) still blocks every click.
@@ -62,20 +63,22 @@ Music and Travel are reachable only at *.engineerbk.workers.dev. Giving them mus
 2026-11-27: first version live, then the GitHub shelf (15 Pages sites behind a GitHub book) was added. The user will sort those sites into real shelves later. The user called it "a nice start."
 2026-12-01: added Tonight (girlfriend) and removed votingBot. The user asked about visitor stats per app. Options are under "Stats" below. See CLAUDE.md for possible next steps.
 
-## Stats: Cloudflare Web Analytics (set up 2026-12-01)
-Every site on the shelf now reports visits to Cloudflare Web Analytics (free, no cookies). Open Cloudflare dashboard → Analytics & Logs → Web Analytics.
-- **Already on (auto-install, set up earlier):** the zones brajesh.com (all its subdomains), drbbsingh.com, sinkit.in, stocksf.in, therais.in, talktowo.men. Cloudflare injects the beacon itself. These run in "lite" mode, which excludes EU visitor data.
-- **Added by hand on 2026-12-01, all using the brajesh.com site's token `c963733710524fcdb9ec0ed31d7e979e`:**
-  - kungfu.brajesh.com: it's Cloudflare **Pages**, and auto-install doesn't reach Pages. The snippet is in `kungfu/index.html`.
-  - music and travel (*.workers.dev has no zone to auto-install on): `music/public/index.html` + `login.html`, `travel/apps/web/index.html`.
-  - All 13 GitHub Pages repos: every HTML page. **bookbot** in `build/template.html` too. **health** inside `page()` in `build.py` (single quotes escaped `\'` because it's in an f-string). **tripsplan** has no HTML, so the snippet is in `_includes/head-custom.html` (the Primer theme's head hook). New Stockbot report pages made by its bot won't carry the snippet, but its index does.
-  - So all these hosts show up under the **brajesh.com** site in the dashboard. Filter or group by Host.
-- The API token (`CLOUDFLARE_API_TOKEN`) can **read** Web Analytics (site list + GraphQL `rumPageloadEventsAdaptiveGroups` by `requestHost`) but **can't create** sites. That's why the hand-added hosts reuse the brajesh.com token.
-- Testing gotcha: this Mac's DNS (10.2.0.1, looks like a VPN ad blocker) blocks `static.cloudflareinsights.com`. Test with Chrome `--host-resolver-rules=MAP static.cloudflareinsights.com 104.16.80.73, MAP cloudflareinsights.com 104.16.80.73`.
+## Stats page: apps.brajesh.com/stats (built 2026-12-02)
+- Private, password only (the user chose this). `worker/index.js` + `worker/stats.html` (imported as text, **not** in `public/`). `wrangler.toml` sends only `/stats`, `/stats/*` and `/api/*` to the Worker; the bookshelf stays static.
+- Sign-in: POST `/stats/login` sets the `__Host-stats` cookie (`exp.HMAC`, 30 days, HttpOnly/Secure/SameSite=Strict). The HMAC key is STATS_SESSION_KEY plus STATS_PASSWORD, so changing the password signs everyone out. Rate limit: 5 tries a minute per IP (`LOGIN_LIMIT` binding). `/stats/logout` signs out.
+- Secrets: `STATS_PASSWORD` (set; the user was told it in chat on 2026-12-02), `STATS_SESSION_KEY` (set), `CF_ANALYTICS_TOKEN` (**not set yet**: waiting for the user to make a read-only token, Account › Account Analytics › Read). Local dev: `.dev.vars` (gitignored).
+- API: `/api/stats?range=24h|7d|30d|90d` returns rows by (day or hour, host), plus GitHub rows by path. `/api/stats/detail?range=&hosts=a,b&repo=X` returns top pages, referrers, countries and devices. GraphQL dataset `rumPageloadEventsAdaptiveGroups` (count = page views, sum.visits = visits). The max range is about 13 weeks. Answers are edge-cached for 5 minutes.
+- The page maps hosts to shelf names with the `APPS` list in `stats.html`. **Keep it in step with BOOKS/GH when adding a site.** Unknown hosts still show, tagged "not on the shelf".
+
+## Web Analytics coverage
+- **Working (auto-install on proxied zones):** brajesh.com and all its Worker subdomains, drbbsingh.com, sinkit.in, stocksf.in, therais.in, talktowo.men (and girlfriend.brajesh.com).
+- **Not recording yet:** kungfu.brajesh.com (Cloudflare Pages: auto-install doesn't reach it, and same-origin `/cdn-cgi/rum` returns 404), music and travel (workers.dev), all 13 GitHub Pages sites. On 2026-12-01 these got a hand-added snippet with the brajesh.com token `c963…979e`. **That doesn't work:** cloudflareinsights.com/cdn-cgi/rum answers 404, because a token only accepts beacons from hosts matching its site's host (by postfix), and the brajesh.com site is auto-install with no host. Fix: create manual Web Analytics sites in the dashboard (the API needs Account Settings Write, which our token lacks; our token *can* list sites and read their tokens). Then swap each snippet's token. Sites needed: `kungfu.brajesh.com`, `engineerbk.workers.dev` (covers music + travel), `1brajesh.github.io`, `cowpea.org`, `paintest.org`, `healyourpa.in`.
+- Where the snippets live: `kungfu/index.html`; `music/public/index.html` + `login.html`; `travel/apps/web/index.html` (deploy: `npx pnpm@9.15.4 build`, then `npx pnpm@9.15.4 --filter @travel/worker run deploy`; the root `pnpm deploy` script breaks on pnpm 9); in each GitHub repo, every HTML page. **bookbot** also in `build/template.html`; **health** also in `page()` in `build.py` (quotes escaped `\'`); **tripsplan** in `_includes/head-custom.html`; **healyourpain** publishes from branch `main` (not master).
+- Testing gotcha: this Mac's DNS (10.2.0.1, a VPN ad blocker) blocks `static.cloudflareinsights.com`. Use Chrome `--host-resolver-rules=MAP static.cloudflareinsights.com 104.16.80.73, MAP cloudflareinsights.com 104.16.80.73`. To check a beacon is accepted, POST the captured payload to the collector: 204 = good, 404 = token or host mismatch.
 - GitHub repo Insights → Traffic only counts repo page views, not Pages visitors.
-- Possible next step: a stats page on apps.brajesh.com fed by the GraphQL API (the Worker would need a read token as a secret; decide whether it's public or private).
 
 ## Deploy log
 - 2026-11-27: first deploy, Worker `apps` on apps.brajesh.com (version bd99a81f). Checked: page and images return 200.
 - 2026-11-27: GitHub book + drawer shelf of 15 GitHub Pages sites (version 37868e53). Checked: page and gh-* images return 200.
 - 2026-12-01: added Tonight, removed votingBot (version dcfdeca5). Checked: Tonight is on the live page, votingBot is gone, and girlfriend.jpg returns 200.
+- 2026-12-02: added the Worker + private /stats page (version a9b83a82). Checked: shelf and images 200, /api/stats 401 without sign-in, wrong password 401, sign-in works. Waiting on CF_ANALYTICS_TOKEN.

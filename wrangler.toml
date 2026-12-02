@@ -1,7 +1,22 @@
 name = "apps"
+main = "worker/index.js"
 compatibility_date = "2025-02-14"
 workers_dev = true
 routes = [{ pattern = "apps.brajesh.com", custom_domain = true }]
 
+# The bookshelf is static. Only the private stats page and its API run the Worker.
 [assets]
 directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/stats", "/stats/*", "/api/*"]
+
+[vars]
+ACCOUNT_ID = "fcbb81142a6284761f55fc7b89c9f26d"
+
+# Sign-in attempts on /stats: 5 a minute per IP.
+[[ratelimits]]
+name = "LOGIN_LIMIT"
+namespace_id = "1001"
+simple = { limit = 5, period = 60 }
+
+# Secrets (npx wrangler secret put NAME): STATS_PASSWORD, STATS_SESSION_KEY, CF_ANALYTICS_TOKEN
