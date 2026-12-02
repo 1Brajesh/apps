@@ -29,6 +29,7 @@ const jobs = [
   ['starwake', 'https://starwake.brajesh.com', wide],
   ['kungfu2', 'https://kungfu2.brajesh.com', wide],
   ['kungfu', 'https://kungfu.brajesh.com', wide],
+  ['girlfriend', 'https://talktowo.men', phone],  // Tonight: its front page is the sign-up page
   // GitHub Pages sites, shown on the GitHub shelf (endpa.in is down, so ZPN has a drawn cover)
   ['gh-miamievents', 'https://1brajesh.github.io/miamievents/', phone],
   ['gh-moviebot', 'https://1brajesh.github.io/movieBot/', phone],
@@ -37,7 +38,6 @@ const jobs = [
   ['gh-health', 'https://1brajesh.github.io/health/', phone],
   ['gh-stockbot', 'https://1brajesh.github.io/Stockbot/', phone],
   ['gh-restaurantbot', 'https://1brajesh.github.io/restaurantBot/', phone],
-  ['gh-votingbot', 'https://1brajesh.github.io/votingBot/', phone],
   ['gh-futurepredictions', 'https://1brajesh.github.io/futurepredictions/', phone],
   ['gh-grokcarbot', 'https://1brajesh.github.io/grokcarbot/', phone],
   ['gh-tripsplan', 'https://1brajesh.github.io/tripsplan/', phone],

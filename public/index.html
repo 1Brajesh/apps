@@ -271,7 +271,7 @@ const ART = {
     <circle cx="96" cy="108" r="5" fill="#C9A0F2"/><text x="94" y="122" text-anchor="middle" fill="#DDE3FF" font-family="Inter, sans-serif" font-size="6.5">Bucharest</text>
     <path d="M18 140 a7 7 0 1 0 8 -8 a5.5 5.5 0 1 1 -8 8z" fill="#E8E6DA" opacity=".85"/>
   </svg></div>`,
-  github: `<div class="art art-gh"><img src="img/gh-miamievents.jpg" alt=""><img src="img/gh-cowpea.jpg" alt=""><img src="img/gh-moviebot.jpg" alt=""><span class="count">15 sites</span></div>`,
+  github: `<div class="art art-gh"><img src="img/gh-miamievents.jpg" alt=""><img src="img/gh-cowpea.jpg" alt=""><img src="img/gh-moviebot.jpg" alt=""><span class="count">14 sites</span></div>`,
   offline: `<div class="art art-off"><span class="k">endpa.in</span><span class="stamp">Offline</span></div>`
 };
 
@@ -298,6 +298,8 @@ const BOOKS = [
     desc:"My library of bachata moves, with a fullscreen review mode and playback grouped by theme." },
   { id:"music", title:"Music", cat:"Practice & play", url:"https://music.engineerbk.workers.dev", addr:"music.engineerbk.workers.dev", art:"music", private:true, h:.92,
     desc:"My own songs made with Suno, plus MP3s, streamed by playlist. Works on the phone, even offline." },
+  { id:"girlfriend", title:"Tonight", cat:"Practice & play", url:"https://talktowo.men", addr:"talktowo.men", img:"img/girlfriend.jpg", pos:"0% 0%", zoom:1.25, h:.96,
+    desc:"An animated practice game for real-life confidence with women. Read her body language, pick a line and say it out loud, over three nights out. Free sign-up with your email." },
   { id:"globe", title:"World Resource Globe", cat:"Maps & the world", url:"https://globe.brajesh.com", addr:"globe.brajesh.com", img:"img/globe.jpg", h:1,
     desc:"Where the world's raw materials come from, how they move, and what happens when something breaks, on a 3D globe." },
   { id:"travel", title:"Travel", cat:"Maps & the world", url:"https://travel.engineerbk.workers.dev", addr:"travel.engineerbk.workers.dev", img:"img/travel.jpg", pos:"50% 60%", zoom:1.9, private:true, h:.93,
@@ -311,7 +313,7 @@ const BOOKS = [
   { id:"drbbsingh", title:"Dr. Bir Bahadur Singh", cat:"Family", url:"https://drbbsingh.com", addr:"drbbsingh.com", img:"img/drbbsingh.jpg", h:1,
     desc:"A memorial to Dr. Bir Bahadur Singh (1944–2024). Family and friends can leave remembrances in the guestbook." },
   { id:"github", title:"GitHub", cat:"GitHub", art:"github", shelf:true, h:1,
-    desc:"15 more sites hosted on GitHub Pages, not sorted yet. Click to open their shelf." },
+    desc:"14 more sites hosted on GitHub Pages, not sorted yet. Click to open their shelf." },
 ];
 
 // Sites on GitHub Pages. Shown on their own shelf when the GitHub book is clicked. To be sorted into the real shelves later.
@@ -331,8 +333,6 @@ const GH = [
     desc:"Research for my portfolio: investor memos, ten years of company financials from SEC filings, and a reminder calendar." },
   { id:"gh-restaurantbot", title:"Restaurant List", url:gh("restaurantBot"), repo:"restaurantBot", h:.95,
     desc:"Restaurants around Lincoln Road, Miami Beach, with distances and notes." },
-  { id:"gh-votingbot", title:"Ballot, Caveman Edition", url:gh("votingBot"), repo:"votingBot", h:.97,
-    desc:"The Miami Beach ballot for November 3, 2026: races, candidates and judges in plain words." },
   { id:"gh-futurepredictions", title:"Inventions Through History", url:gh("futurepredictions"), repo:"futurepredictions", h:1,
     desc:"What inventions were meant for, how they caught on, and which ones were rediscovered later." },
   { id:"gh-grokcarbot", title:"Words of Wisdom", url:gh("grokcarbot"), repo:"grokcarbot", h:.91,

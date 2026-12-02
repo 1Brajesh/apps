@@ -2,7 +2,7 @@
 
 Read `NOTES.md` first. It has the design decisions, the shelf lineup, how to add a site, gotchas and the deploy log. Keep it updated after every change.
 
-- **What:** a public bookshelf of all of Brajesh's sites (17), for visitors and for quick access. Live at https://apps.brajesh.com.
+- **What:** a public bookshelf of all of Brajesh's sites (18), for visitors and for quick access. Live at https://apps.brajesh.com.
 - **Where:** this folder is `~/Documents/Coding/appslist`. The GitHub repo is `git@github.com:1Brajesh/apps.git` (a different name). Cloudflare Worker `apps`.
 - **Deploy:** `npx wrangler deploy`. There's no build step: `public/index.html` is the whole page.
 - **User decisions:** real screenshot covers (drawn covers for sign-in-only apps), titles only on covers, descriptions on hover or click, category / A–Z sort, both KungFu games. The user picked the name "apps". They rejected pattern covers with printed descriptions.

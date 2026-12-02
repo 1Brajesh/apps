@@ -20,7 +20,7 @@ Named by the user: apps.brajesh.com. Started 2026-11-27.
 - The user rejected the first mock (colored pattern covers with descriptions printed on them).
 
 ## Covers
-- Real screenshots: poems, timer, chess, theraisin, globe, stocksfin, sinkit (file `mem.jpg`), drbbsingh, starwake, kungfu, kungfu2. KungFu's screenshot is mid-match (the script clicks "Local 2P").
+- Real screenshots: tonight (its sign-up page, file `girlfriend.jpg`, zoomed 1.25 from the top-left so the "Get started" button doesn't sit under the title), poems, timer, chess, theraisin, globe, stocksfin, sinkit (file `mem.jpg`), drbbsingh, starwake, kungfu, kungfu2. KungFu's screenshot is mid-match (the script clicks "Local 2P").
 - Travel: a screenshot of `../travel/mockups/arc/trip-arcs.html`, zoomed onto the map (`zoom: 1.9`).
 - Drawn covers (in the `ART` object) for the private apps, whose front page is just a sign-in:
   - affirmations: an affirmation in fullscreen style
@@ -30,19 +30,20 @@ Named by the user: apps.brajesh.com. Started 2026-11-27.
   - music: the real song cover `music/covers/mafia-night-mode.jpg` with a record behind it. The other two files in that folder are empty.
 - Idea: if the user sends screenshots from inside the private apps, swap them in for the drawn covers.
 
-## Shelves (17 sites + GitHub shelf of 15)
+## Shelves (18 sites + GitHub shelf of 14)
 - Writing & speaking: Brajesh Poems, Speech Manager (private), Speech Timer
 - Games: Starwake, KungFu, KungFu 2, Chess Board, TheRaisin
-- Practice & play: Affirmations, Bachata and Music (all private)
+- Practice & play: Affirmations, Bachata and Music (all private), Tonight (talktowo.men; the repo and Worker are called `girlfriend`, and girlfriend.brajesh.com redirects there. Free email sign-up, so it isn't marked private.)
 - Maps & the world: World Resource Globe, Travel (private), Relocate (private)
 - Money & memory: StocksFin (invite-only), SinkIt (sinkit.in; the repo is called `mem`)
 - Family: Dr. Bir Bahadur Singh (memorial)
 
 ### GitHub shelf (added 2026-11-27, not sorted yet)
-A 7th shelf, "GitHub", holds one book, **GitHub**. Clicking it opens a drawer shelf ("On GitHub") below with 15 GitHub Pages sites (the `GH` array; `toggleDrawer()`). The user wanted to just *see* them for now and will sort them into real shelves later.
-- At 1brajesh.github.io/<repo>: miamievents, movieBot, bookbot, relocation (not the same as Relocate/moving), health, Stockbot, restaurantBot, votingBot, futurepredictions, grokcarbot, tripsplan.
+A 7th shelf, "GitHub", holds one book, **GitHub**. Clicking it opens a drawer shelf ("On GitHub") below with 14 GitHub Pages sites (15 until votingBot was removed) (the `GH` array; `toggleDrawer()`). The user wanted to just *see* them for now and will sort them into real shelves later.
+- At 1brajesh.github.io/<repo>: miamievents, movieBot, bookbot, relocation (not the same as Relocate/moving), health, Stockbot, restaurantBot, futurepredictions, grokcarbot, tripsplan.
 - On their own domains: cowpea (cowpea.org), paintest (paintest.org), healyourpain (healyourpa.in), ZPN (endpa.in, **down** on 2026-11-27, so it has a drawn "Offline" cover).
 - Covers are `img/gh-*.jpg` (jobs in `shoot.mjs`). The detail card shows a link to each repo (`repo` field).
+- votingBot ("Ballot, Caveman Edition") was removed on 2026-12-01: the user deleted the repo, and the repo and its Pages site now return 404.
 - The `health` repo is a personal supplement list. The user said to add everything anyway.
 
 Left off on purpose: ideas.sinkit.in, ideas.stocksf.in, simulation-globe-staging, kungfu-relay, stocksfin and stocksfin-beta (shown as one book, stocksf.in).
@@ -58,7 +59,13 @@ Music and Travel are reachable only at *.engineerbk.workers.dev. Giving them mus
 - The Claude artifact preview didn't show the images (served as separate files). The real site and the self-contained mock are fine.
 
 ## Where we left off
-2026-11-27: first version live, then the GitHub shelf (15 Pages sites behind a GitHub book) was added. The user will sort those sites into real shelves later. The user called it "a nice start." No open task. See CLAUDE.md for possible next steps.
+2026-11-27: first version live, then the GitHub shelf (15 Pages sites behind a GitHub book) was added. The user will sort those sites into real shelves later. The user called it "a nice start."
+2026-12-01: added Tonight (girlfriend) and removed votingBot. The user asked about visitor stats per app. Options are under "Stats" below. See CLAUDE.md for possible next steps.
+
+## Stats (asked 2026-12-01, nothing set up yet)
+- GitHub repo Insights → Traffic shows views of the *repo* page (14 days only). It does not count GitHub Pages visitors.
+- Cloudflare: each Worker's Metrics tab shows request counts (not people). Zone Analytics for brajesh.com can be filtered by host. **Cloudflare Web Analytics** (free, no cookies) gives visits per site. It can be turned on per hostname for sites behind Cloudflare. The GitHub Pages sites need its JS snippet added to each repo.
+- Possible next step: a stats page that pulls the numbers from the Cloudflare GraphQL Analytics API (needs an API token with Analytics read).
 
 ## Deploy log
 - 2026-11-27: first deploy, Worker `apps` on apps.brajesh.com (version bd99a81f). Checked: page and images return 200.
