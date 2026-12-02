@@ -50,8 +50,10 @@ async function login(req, env) {
     if (!success) return page(loginPage("Too many tries. Wait a minute, then try again."), 429);
   }
   const form = await req.formData().catch(() => null);
-  const given = String(form?.get("password") ?? "");
-  if (!(await sameText(given, env.STATS_PASSWORD))) return page(loginPage("That isn't the password."), 401);
+  // Forgiving about case and stray spaces (phones capitalise the first letter; pasted text picks up spaces).
+  const tidy = (t) => String(t).trim().toLowerCase();
+  const given = tidy(form?.get("password") ?? "");
+  if (!(await sameText(given, tidy(env.STATS_PASSWORD)))) return page(loginPage("That isn't the password."), 401);
   const exp = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400;
   const cookie = `${COOKIE}=${exp}.${await sign(env, exp)}; Path=/; Max-Age=${SESSION_DAYS * 86400}; HttpOnly; Secure; SameSite=Strict`;
   return redirect("/stats", cookie);
@@ -205,7 +207,7 @@ a { color:var(--muted); font-size:.85rem; }
   <h1>Visitor stats</h1>
   ${message ? `<p class="msg" role="alert">${esc(message)}</p>` : ""}
   <label for="pw">Password</label>
-  <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus>
+  <input id="pw" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus>
   <button type="submit">Show stats</button>
   <a href="/">← Back to the bookshelf</a>
 </form></body></html>`;
