@@ -72,7 +72,14 @@ Music and Travel are reachable only at *.engineerbk.workers.dev. Giving them mus
 
 ## Web Analytics coverage
 - **Working (auto-install on proxied zones):** brajesh.com and all its Worker subdomains, drbbsingh.com, sinkit.in, stocksf.in, therais.in, talktowo.men (and girlfriend.brajesh.com).
-- **Not recording yet:** kungfu.brajesh.com (Cloudflare Pages: auto-install doesn't reach it, and same-origin `/cdn-cgi/rum` returns 404), music and travel (workers.dev), all 13 GitHub Pages sites. On 2026-12-01 these got a hand-added snippet with the brajesh.com token `c963…979e`. **That doesn't work:** cloudflareinsights.com/cdn-cgi/rum answers 404, because a token only accepts beacons from hosts matching its site's host (by postfix), and the brajesh.com site is auto-install with no host. Fix: create manual Web Analytics sites in the dashboard (the API needs Account Settings Write, which our token lacks; our token *can* list sites and read their tokens). Then swap each snippet's token. Sites needed: `kungfu.brajesh.com`, `engineerbk.workers.dev` (covers music + travel), `1brajesh.github.io`, `cowpea.org`, `paintest.org`, `healyourpa.in`.
+- **Manual sites (made by the user in the dashboard on 2026-12-02), each with its own snippet token:**
+  - `kungfu.brajesh.com` → `90293eed…` (kungfu is Cloudflare Pages, which auto-install doesn't reach)
+  - `engineerbk.workers.dev` → `195a6a6b…` (music + travel; a token covers subdomains of its host)
+  - `1brajesh.github.io` → `28c2e111…` (all 10 Pages repos under that host)
+  - `cowpea.org` → `811df73b…`, `paintest.org` → `58ff4631…`, `healyourpa.in` → `cba9e03b…`
+  - Checked 2026-12-02: every site's beacon gets 204 from cloudflareinsights.com in real Chrome.
+  - History: on 2026-12-01 these first got the brajesh.com auto-install token. The collector answers 404/CORS for that, because a token only accepts its own host. New manual sites take about 1–2 minutes before their token is accepted.
+- To list sites/tokens: `GET /accounts/<id>/rum/site_info/list` with `CLOUDFLARE_API_TOKEN` (it can read but not create).
 - Where the snippets live: `kungfu/index.html`; `music/public/index.html` + `login.html`; `travel/apps/web/index.html` (deploy: `npx pnpm@9.15.4 build`, then `npx pnpm@9.15.4 --filter @travel/worker run deploy`; the root `pnpm deploy` script breaks on pnpm 9); in each GitHub repo, every HTML page. **bookbot** also in `build/template.html`; **health** also in `page()` in `build.py` (quotes escaped `\'`); **tripsplan** in `_includes/head-custom.html`; **healyourpain** publishes from branch `main` (not master).
 - Testing gotcha: this Mac's DNS (10.2.0.1, a VPN ad blocker) blocks `static.cloudflareinsights.com`. Use Chrome `--host-resolver-rules=MAP static.cloudflareinsights.com 104.16.80.73, MAP cloudflareinsights.com 104.16.80.73`. To check a beacon is accepted, POST the captured payload to the collector: 204 = good, 404 = token or host mismatch.
 - GitHub repo Insights → Traffic only counts repo page views, not Pages visitors.
