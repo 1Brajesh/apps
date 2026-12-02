@@ -56,15 +56,21 @@ async function login(req, env) {
   const given = tidy(form?.get("password") ?? "");
   if (!(await sameText(given, tidy(env.STATS_PASSWORD)))) return page(loginPage("That isn't the password."), 401);
   const exp = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400;
-  const cookie = `${COOKIE}=${exp}.${await sign(env, exp)}; Path=/; Max-Age=${SESSION_DAYS * 86400}; HttpOnly; Secure; SameSite=Strict`;
-  return redirect("/stats", cookie);
+  const token = `${exp}.${await sign(env, exp)}`;
+  // Show the stats straight away instead of redirecting, and hand the page the token too, so the
+  // API works for this visit even if the browser refuses the cookie.
+  const res = page(STATS_HTML.replace("<!--STATS_TOKEN-->", `<meta name="stats-token" content="${token}">`));
+  res.headers.set("Set-Cookie", `${COOKIE}=${token}; Path=/; Max-Age=${SESSION_DAYS * 86400}; HttpOnly; Secure; SameSite=Lax`);
+  return res;
 }
 
 async function signedIn(req, env) {
   if (!env.STATS_PASSWORD || !env.STATS_SESSION_KEY) return false;
+  const bearer = (req.headers.get("Authorization") || "").match(/^Bearer (\d+\.[\w-]+)$/)?.[1];
   const raw = (req.headers.get("Cookie") || "").split(/;\s*/).find((c) => c.startsWith(COOKIE + "="));
-  if (!raw) return false;
-  const [exp, sig] = raw.slice(COOKIE.length + 1).split(".");
+  const value = bearer || raw?.slice(COOKIE.length + 1);
+  if (!value) return false;
+  const [exp, sig] = value.split(".");
   if (!/^\d+$/.test(exp || "") || !sig || Number(exp) < Date.now() / 1000) return false;
   try {
     const bytes = Uint8Array.from(atob(sig.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((sig.length + 3) % 4)), (c) => c.charCodeAt(0));
@@ -89,7 +95,7 @@ async function sameText(a, b) {
   return diff === 0;
 }
 
-const clearCookie = () => `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`;
+const clearCookie = () => `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
 const redirect = (to, cookie) => new Response(null, { status: 303, headers: { Location: to, "Set-Cookie": cookie, "Cache-Control": "no-store" } });
 
 // ---------- data ----------
