@@ -62,10 +62,18 @@ Music and Travel are reachable only at *.engineerbk.workers.dev. Giving them mus
 2026-11-27: first version live, then the GitHub shelf (15 Pages sites behind a GitHub book) was added. The user will sort those sites into real shelves later. The user called it "a nice start."
 2026-12-01: added Tonight (girlfriend) and removed votingBot. The user asked about visitor stats per app. Options are under "Stats" below. See CLAUDE.md for possible next steps.
 
-## Stats (asked 2026-12-01, nothing set up yet)
-- GitHub repo Insights → Traffic shows views of the *repo* page (14 days only). It does not count GitHub Pages visitors.
-- Cloudflare: each Worker's Metrics tab shows request counts (not people). Zone Analytics for brajesh.com can be filtered by host. **Cloudflare Web Analytics** (free, no cookies) gives visits per site. It can be turned on per hostname for sites behind Cloudflare. The GitHub Pages sites need its JS snippet added to each repo.
-- Possible next step: a stats page that pulls the numbers from the Cloudflare GraphQL Analytics API (needs an API token with Analytics read).
+## Stats: Cloudflare Web Analytics (set up 2026-12-01)
+Every site on the shelf now reports visits to Cloudflare Web Analytics (free, no cookies). Open Cloudflare dashboard → Analytics & Logs → Web Analytics.
+- **Already on (auto-install, set up earlier):** the zones brajesh.com (all its subdomains), drbbsingh.com, sinkit.in, stocksf.in, therais.in, talktowo.men. Cloudflare injects the beacon itself. These run in "lite" mode, which excludes EU visitor data.
+- **Added by hand on 2026-12-01, all using the brajesh.com site's token `c963733710524fcdb9ec0ed31d7e979e`:**
+  - kungfu.brajesh.com: it's Cloudflare **Pages**, and auto-install doesn't reach Pages. The snippet is in `kungfu/index.html`.
+  - music and travel (*.workers.dev has no zone to auto-install on): `music/public/index.html` + `login.html`, `travel/apps/web/index.html`.
+  - All 13 GitHub Pages repos: every HTML page. **bookbot** in `build/template.html` too. **health** inside `page()` in `build.py` (single quotes escaped `\'` because it's in an f-string). **tripsplan** has no HTML, so the snippet is in `_includes/head-custom.html` (the Primer theme's head hook). New Stockbot report pages made by its bot won't carry the snippet, but its index does.
+  - So all these hosts show up under the **brajesh.com** site in the dashboard. Filter or group by Host.
+- The API token (`CLOUDFLARE_API_TOKEN`) can **read** Web Analytics (site list + GraphQL `rumPageloadEventsAdaptiveGroups` by `requestHost`) but **can't create** sites. That's why the hand-added hosts reuse the brajesh.com token.
+- Testing gotcha: this Mac's DNS (10.2.0.1, looks like a VPN ad blocker) blocks `static.cloudflareinsights.com`. Test with Chrome `--host-resolver-rules=MAP static.cloudflareinsights.com 104.16.80.73, MAP cloudflareinsights.com 104.16.80.73`.
+- GitHub repo Insights → Traffic only counts repo page views, not Pages visitors.
+- Possible next step: a stats page on apps.brajesh.com fed by the GraphQL API (the Worker would need a read token as a secret; decide whether it's public or private).
 
 ## Deploy log
 - 2026-11-27: first deploy, Worker `apps` on apps.brajesh.com (version bd99a81f). Checked: page and images return 200.
