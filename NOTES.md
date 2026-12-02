@@ -70,3 +70,4 @@ Music and Travel are reachable only at *.engineerbk.workers.dev. Giving them mus
 ## Deploy log
 - 2026-11-27: first deploy, Worker `apps` on apps.brajesh.com (version bd99a81f). Checked: page and images return 200.
 - 2026-11-27: GitHub book + drawer shelf of 15 GitHub Pages sites (version 37868e53). Checked: page and gh-* images return 200.
+- 2026-12-01: added Tonight, removed votingBot (version dcfdeca5). Checked: Tonight is on the live page, votingBot is gone, and girlfriend.jpg returns 200.
