@@ -50,8 +50,9 @@ async function login(req, env) {
     if (!success) return page(loginPage("Too many tries. Wait a minute, then try again."), 429);
   }
   const form = await req.formData().catch(() => null);
-  // Forgiving about case and stray spaces (phones capitalise the first letter; pasted text picks up spaces).
-  const tidy = (t) => String(t).trim().toLowerCase();
+  // Only letters and digits count, case-insensitive: dashes, spaces and capitals are ignored
+  // (phones capitalise, autocorrect swaps dashes, pasted text picks up spaces).
+  const tidy = (t) => String(t).normalize("NFKC").toLowerCase().replace(/[^a-z0-9]/g, "");
   const given = tidy(form?.get("password") ?? "");
   if (!(await sameText(given, tidy(env.STATS_PASSWORD)))) return page(loginPage("That isn't the password."), 401);
   const exp = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400;
