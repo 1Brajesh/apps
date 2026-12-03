@@ -9,7 +9,8 @@ Named by the user: apps.brajesh.com. Started 2026-11-27.
 - `public/img/`: cover screenshots (JPEG, about 640px tall for phone shots, 1000px wide for games).
 - `scripts/shoot.mjs`: retakes screenshots with the installed Google Chrome via playwright-core, then converts them with macOS `sips`.
 - `mocks/bookshelf.html`: the approved mock, one self-contained file with images embedded as data URIs. Kept for reference.
-- `wrangler.toml`: Worker `apps`, custom domain apps.brajesh.com, assets from `public/`.
+- `worker/index.js` + `worker/stats.html`: the private /stats page and its API (see "Stats page" below). Everything else is static.
+- `wrangler.toml`: Worker `apps`, custom domain apps.brajesh.com, assets from `public/`. Only `/stats*` and `/api/*` run the Worker. There's a login rate-limit binding and secrets.
 
 ## Design decisions (from the user)
 - Bookshelf look. Books stand cover-out on wooden shelves.
@@ -60,8 +61,9 @@ Music and Travel are reachable only at *.engineerbk.workers.dev. Giving them mus
 - The Claude artifact preview didn't show the images (served as separate files). The real site and the self-contained mock are fine.
 
 ## Where we left off
-2026-11-27: first version live, then the GitHub shelf (15 Pages sites behind a GitHub book) was added. The user will sort those sites into real shelves later. The user called it "a nice start."
-2026-12-01: added Tonight (girlfriend) and removed votingBot. The user asked about visitor stats per app. Options are under "Stats" below. See CLAUDE.md for possible next steps.
+2026-11-27: first version live, then the GitHub shelf. The user called it "a nice start."
+2026-12-01: added Tonight, removed votingBot.
+2026-12-02: Web Analytics on every site, plus the private /stats page (password `orchid`). Shut down 2026-12-03 with nothing outstanding. The open task is still sorting the GitHub shelf. See CLAUDE.md for next steps.
 
 ## Stats page: apps.brajesh.com/stats (built 2026-12-02)
 - Private, password only (the user chose this). `worker/index.js` + `worker/stats.html` (imported as text, **not** in `public/`). `wrangler.toml` sends only `/stats`, `/stats/*` and `/api/*` to the Worker; the bookshelf stays static.
