@@ -11,6 +11,7 @@ Read `NOTES.md` first. It has the design decisions, the shelf lineup, how to add
 ## Where we left off (2026-12-03)
 - 2026-12-01: added **Tonight** (talktowo.men, repo `girlfriend`) to Practice & play and removed votingBot (the repo was deleted). The GitHub shelf has 14 sites.
 - 2026-12-01/02: **visitor stats.** Cloudflare Web Analytics now counts every site on the shelf (auto-install on proxied zones, plus 6 manual sites with their own tokens for kungfu, music/travel, the GitHub Pages sites, cowpea, paintest and healyourpa.in). There's a private page at **apps.brajesh.com/stats** (password `orchid`, chosen by the user). Details: NOTES.md "Stats page" and "Web Analytics coverage".
+- 2026-12-22: on /stats, clicking a site now shows its own visits-over-time chart (with hover and a table) for the chosen period.
 - Nothing outstanding: everything is committed, pushed and deployed.
 
 **Open task:** the user will sort the 14 GitHub sites into real shelves. Other possible next steps:
