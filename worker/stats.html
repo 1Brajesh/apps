@@ -77,6 +77,9 @@ h1 { margin: 0; font: 800 clamp(2.2rem, 6vw, 3.2rem)/1 var(--display); letter-sp
 
 .chartbox { position: relative; }
 .chart { display: block; width: 100%; height: 240px; touch-action: pan-y; }
+.chart.small { height: 180px; }
+.site-trend { margin-bottom: 18px; }
+.site-trend h3 { margin: 0 0 6px; font: 500 .8rem var(--body); color: var(--muted); }
 .chart text { font: 400 11px var(--body); fill: var(--muted); font-variant-numeric: tabular-nums; }
 .tip {
   position: absolute; top: 0; pointer-events: none; background: var(--fg); color: var(--bg);
@@ -163,16 +166,16 @@ footer p { margin: 0; }
       <section class="card" aria-labelledby="trend-h">
         <h2 id="trend-h">Visits over time</h2>
         <p class="sub" id="trend-sub">All sites together.</p>
-        <div class="chartbox">
-          <svg class="chart" id="chart" tabindex="0" role="img" aria-labelledby="trend-h"></svg>
-          <div class="tip" id="tip" hidden></div>
+        <div class="chartbox" id="main-chart">
+          <svg class="chart" tabindex="0" role="img"></svg>
+          <div class="tip" hidden></div>
         </div>
         <details class="tableview"><summary>Show as a table</summary><div class="scroll"><table id="trend-table"></table></div></details>
       </section>
 
       <section class="card" aria-labelledby="sites-h">
         <h2 id="sites-h">Every site</h2>
-        <p class="sub">Most visited first. Click a site for its top pages, where visitors came from, countries and devices.</p>
+        <p class="sub">Most visited first. Click a site for its own visits over time, top pages, where visitors came from, countries and devices.</p>
         <table class="sites">
           <thead><tr><th>Site</th><th class="num">Visits</th><th class="num col-views">Page views</th><th class="num col-trend">Trend</th></tr></thead>
           <tbody id="rows"></tbody>
@@ -337,15 +340,15 @@ function render() {
   $("k-sites-note").textContent = `of ${shelf.length} on the shelf`;
   $("trend-sub").textContent = `All sites together, ${data.step === "hour" ? "by hour" : "by day"}.`;
   $("foot-time").textContent = data.step === "hour" ? "Hours are shown in your local time." : "Daily numbers use UTC days.";
-  drawChart();
-  trendTable();
+  mainChart.set(total.series, `All sites: ${fmt.format(total.visits)} visits over ${PERIOD[data.range]}`);
+  $("trend-table").innerHTML = seriesTable(total.series);
   rows();
 }
 
-function trendTable() {
-  const { buckets: keys, total, data } = current;
-  $("trend-table").innerHTML = `<thead><tr><th>${data.step === "hour" ? "Hour" : "Day"}</th><th>Visits</th></tr></thead><tbody>` +
-    keys.map((k, i) => `<tr><td>${esc(bucketLabel(k, data.step, true))}</td><td>${fmt.format(total.series[i])}</td></tr>`).join("") + "</tbody>";
+function seriesTable(series) {
+  const { buckets: keys, data } = current;
+  return `<thead><tr><th>${data.step === "hour" ? "Hour" : "Day"}</th><th>Visits</th></tr></thead><tbody>` +
+    keys.map((k, i) => `<tr><td>${esc(bucketLabel(k, data.step, true))}</td><td>${fmt.format(series[i])}</td></tr>`).join("") + "</tbody>";
 }
 
 function niceMax(v) {
@@ -354,78 +357,103 @@ function niceMax(v) {
   return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
 }
 
-let hoverIndex = null;
-function drawChart() {
-  const svg = $("chart");
-  const { buckets: keys, total, data } = current;
-  const W = svg.clientWidth || 600, H = svg.clientHeight || 240;
-  const pad = { l: 40, r: 12, t: 12, b: 28 };
-  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
-  const max = niceMax(Math.max(...total.series, 0));
-  const n = keys.length;
-  const x = (i) => pad.l + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
-  const y = (v) => pad.t + ih - (v / max) * ih;
-  const ticks = [0, max / 4, max / 2, (3 * max) / 4, max];
-  const grid = ticks.map((t) => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)" stroke-width="1"/>` +
-    `<text x="${pad.l - 8}" y="${y(t) + 4}" text-anchor="end">${fmt.format(Math.round(t))}</text>`).join("");
-  const labelEvery = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(iw / 72))));
-  const xl = keys.map((k, i) => (i % labelEvery === 0 || i === n - 1) && !(i !== n - 1 && n - 1 - i < labelEvery / 2)
-    ? `<text x="${x(i)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}">${esc(bucketLabel(k, data.step))}</text>` : "").join("");
-  const pts = total.series.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
-  const line = `M${pts.join("L")}`;
-  const area = `${line}L${x(n - 1).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z`;
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  svg.setAttribute("aria-label", `Visits over ${PERIOD[data.range]}: ${fmt.format(total.visits)} in total, highest ${fmt.format(Math.max(...total.series, 0))} in one ${data.step}.`);
-  svg.innerHTML = grid + `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)" stroke-width="1"/>` +
-    `<path d="${area}" fill="var(--accent-soft)"/>` +
-    `<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` + xl +
-    `<g id="hover" visibility="hidden"><line id="h-line" y1="${pad.t}" y2="${pad.t + ih}" stroke="var(--faint)" stroke-width="1"/>` +
-    `<circle id="h-dot" r="5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/></g>` +
-    `<rect x="${pad.l - 6}" y="0" width="${iw + 12}" height="${H}" fill="transparent" id="hit"/>`;
-  svg._geo = { x, y, pad, iw, n };
-  if (hoverIndex !== null && hoverIndex < n) showHover(hoverIndex); else hideHover();
+// One visits-over-time chart (hover, arrow keys, resize) inside a .chartbox (svg.chart + .tip).
+// Used for the all-sites chart and for each opened site. Buckets/labels come from `current`.
+const chartsBySvg = new WeakMap();
+const chartResize = new ResizeObserver((entries) => {
+  if (!current) return;
+  for (const e of entries) chartsBySvg.get(e.target)?.draw();
+});
+
+function makeChart(box) {
+  const svg = box.querySelector("svg"), tip = box.querySelector(".tip");
+  let series = [], hover = null, geo = null;
+
+  function draw() {
+    if (!current) return;
+    const { buckets: keys, data } = current;
+    const W = svg.clientWidth || 600, H = svg.clientHeight || 240;
+    const pad = { l: 40, r: 12, t: 12, b: 28 };
+    const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+    const max = niceMax(Math.max(...series, 0));
+    const n = keys.length;
+    const x = (i) => pad.l + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
+    const y = (v) => pad.t + ih - (v / max) * ih;
+    const ticks = [0, max / 4, max / 2, (3 * max) / 4, max];
+    const grid = ticks.map((t) => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)" stroke-width="1"/>` +
+      `<text x="${pad.l - 8}" y="${y(t) + 4}" text-anchor="end">${fmt.format(Math.round(t))}</text>`).join("");
+    const labelEvery = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(iw / 72))));
+    const xl = keys.map((k, i) => (i % labelEvery === 0 || i === n - 1) && !(i !== n - 1 && n - 1 - i < labelEvery / 2)
+      ? `<text x="${x(i)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}">${esc(bucketLabel(k, data.step))}</text>` : "").join("");
+    const pts = series.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+    const line = `M${pts.join("L")}`;
+    const area = `${line}L${x(n - 1).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z`;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.innerHTML = grid + `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)" stroke-width="1"/>` +
+      `<path d="${area}" fill="var(--accent-soft)"/>` +
+      `<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` + xl +
+      `<g class="h" visibility="hidden"><line class="h-line" y1="${pad.t}" y2="${pad.t + ih}" stroke="var(--faint)" stroke-width="1"/>` +
+      `<circle class="h-dot" r="5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/></g>` +
+      `<rect x="${pad.l - 6}" y="0" width="${iw + 12}" height="${H}" fill="transparent"/>`;
+    geo = { x, y, pad, iw, n };
+    if (hover !== null && hover < n) show(hover); else hide();
+  }
+
+  function show(i) {
+    if (!geo) return;
+    const { buckets: keys, data } = current;
+    hover = i;
+    const hx = geo.x(i), hy = geo.y(series[i]);
+    svg.querySelector(".h").setAttribute("visibility", "visible");
+    const hl = svg.querySelector(".h-line"); hl.setAttribute("x1", hx); hl.setAttribute("x2", hx);
+    const hd = svg.querySelector(".h-dot"); hd.setAttribute("cx", hx); hd.setAttribute("cy", hy);
+    tip.innerHTML = `${esc(bucketLabel(keys[i], data.step, true))}<br><b>${plural(series[i], "visit", "visits")}</b>`;
+    tip.hidden = false;
+    const W = svg.clientWidth, tw = tip.offsetWidth;
+    tip.style.left = Math.min(Math.max(hx, tw / 2), W - tw / 2) + "px";
+    const above = hy - tip.offsetHeight - 12;
+    tip.style.top = (above >= 0 ? above : hy + 14) + "px";
+  }
+  function hide() {
+    hover = null; tip.hidden = true;
+    svg.querySelector(".h")?.setAttribute("visibility", "hidden");
+  }
+  function indexAt(clientX) {
+    if (!geo || geo.n < 1) return null;
+    const px = clientX - svg.getBoundingClientRect().left;
+    return Math.max(0, Math.min(geo.n - 1, Math.round(((px - geo.pad.l) / (geo.iw || 1)) * (geo.n - 1))));
+  }
+
+  svg.addEventListener("pointermove", (e) => { const i = indexAt(e.clientX); if (i !== null) show(i); });
+  svg.addEventListener("pointerleave", hide);
+  svg.addEventListener("keydown", (e) => {
+    if (!current) return;
+    const n = current.buckets.length;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      const i = hover === null ? n - 1 : hover + (e.key === "ArrowRight" ? 1 : -1);
+      show(Math.max(0, Math.min(n - 1, i)));
+    } else if (e.key === "Escape") hide();
+  });
+  svg.addEventListener("focus", () => current && show(hover ?? current.buckets.length - 1));
+  svg.addEventListener("blur", hide);
+
+  const chart = {
+    draw,
+    set(s, label) {
+      series = s; hover = null;
+      svg.setAttribute("aria-label", `${label}, highest ${fmt.format(Math.max(...s, 0))} in one ${current.data.step}.`);
+      draw();
+    },
+    dispose() { chartResize.unobserve(svg); },
+  };
+  chartsBySvg.set(svg, chart);
+  chartResize.observe(svg);
+  return chart;
 }
 
-function showHover(i) {
-  const svg = $("chart"), g = svg._geo; if (!g) return;
-  const { buckets: keys, total, data } = current;
-  hoverIndex = i;
-  const hx = g.x(i), hy = g.y(total.series[i]);
-  svg.querySelector("#hover").setAttribute("visibility", "visible");
-  svg.querySelector("#h-line").setAttribute("x1", hx); svg.querySelector("#h-line").setAttribute("x2", hx);
-  svg.querySelector("#h-dot").setAttribute("cx", hx); svg.querySelector("#h-dot").setAttribute("cy", hy);
-  const tip = $("tip");
-  tip.innerHTML = `${esc(bucketLabel(keys[i], data.step, true))}<br><b>${plural(total.series[i], "visit", "visits")}</b>`;
-  tip.hidden = false;
-  const W = svg.clientWidth, tw = tip.offsetWidth;
-  tip.style.left = Math.min(Math.max(hx, tw / 2), W - tw / 2) + "px";
-  const above = hy - tip.offsetHeight - 12;
-  tip.style.top = (above >= 0 ? above : hy + 14) + "px";
-}
-function hideHover() {
-  hoverIndex = null; $("tip").hidden = true;
-  const h = $("chart").querySelector("#hover"); if (h) h.setAttribute("visibility", "hidden");
-}
-function indexAt(clientX) {
-  const svg = $("chart"), g = svg._geo, r = svg.getBoundingClientRect();
-  if (!g || g.n < 1) return null;
-  const px = clientX - r.left;
-  return Math.max(0, Math.min(g.n - 1, Math.round(((px - g.pad.l) / (g.iw || 1)) * (g.n - 1))));
-}
-$("chart").addEventListener("pointermove", (e) => { const i = indexAt(e.clientX); if (i !== null) showHover(i); });
-$("chart").addEventListener("pointerleave", hideHover);
-$("chart").addEventListener("keydown", (e) => {
-  if (!current) return;
-  const n = current.buckets.length;
-  if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-    e.preventDefault();
-    const i = hoverIndex === null ? n - 1 : hoverIndex + (e.key === "ArrowRight" ? 1 : -1);
-    showHover(Math.max(0, Math.min(n - 1, i)));
-  } else if (e.key === "Escape") hideHover();
-});
-$("chart").addEventListener("focus", () => current && showHover(hoverIndex ?? current.buckets.length - 1));
-$("chart").addEventListener("blur", hideHover);
-new ResizeObserver(() => current && drawChart()).observe($("chart"));
+const mainChart = makeChart($("main-chart"));
+const siteCharts = new Map(); // detail row index → chart
 
 function spark(series) {
   const n = series.length, max = Math.max(...series, 0);
@@ -453,6 +481,7 @@ function rows() {
       <td class="trend">${spark(a.series)}</td></tr>
       <tr class="detail" id="d-${i}" hidden><td colspan="4"></td></tr>`;
   });
+  siteCharts.forEach((c) => c.dispose()); siteCharts.clear();
   $("rows").innerHTML = html;
   document.querySelectorAll(".rowbtn").forEach((b) => { if (open.has(b.dataset.key)) toggle(b); });
 }
@@ -466,12 +495,23 @@ async function toggle(btn) {
   btn.setAttribute("aria-expanded", String(opening));
   row.hidden = !opening;
   if (!opening) return;
+  if (!siteCharts.has(btn.dataset.i)) {
+    const step = current.data.step === "hour" ? "by hour" : "by day";
+    cell.innerHTML = `<div class="site-trend"><h3>Visits over time, ${step}</h3>
+      <div class="chartbox"><svg class="chart small" tabindex="0" role="img"></svg><div class="tip" hidden></div></div>
+      <details class="tableview"><summary>Show as a table</summary><div class="scroll"><table>${seriesTable(a.series)}</table></div></details></div>
+      <div class="site-detail"></div>`;
+    const chart = makeChart(cell.querySelector(".chartbox"));
+    siteCharts.set(btn.dataset.i, chart);
+    chart.set(a.series, `${a.title}: ${fmt.format(a.visits)} visits over ${PERIOD[current.data.range]}`);
+  }
+  const out = cell.querySelector(".site-detail");
   const params = new URLSearchParams({ range });
   if (a.hosts) params.set("hosts", a.hosts.join(","));
   if (a.repo) params.set("repo", a.repo);
   const url = `/api/stats/detail?${params}`;
   if (!detailCache.has(url)) {
-    cell.innerHTML = `<p class="state">Loading…</p>`;
+    out.innerHTML = `<p class="state">Loading…</p>`;
     detailCache.set(url, fetch(url, { credentials: "same-origin", headers: auth }).then(async (r) => {
       const body = await r.json(); if (!r.ok) throw new Error(body.error || `HTTP ${r.status}`); return body;
     }));
@@ -479,10 +519,10 @@ async function toggle(btn) {
   try {
     const d = await detailCache.get(url);
     if (btn.getAttribute("aria-expanded") !== "true") return;
-    cell.innerHTML = `<div class="dgrid">${list("Top pages", d.pages, (n) => n || "/")}${list("Came from", d.referrers, (n) => n || "Direct or unknown")}${list("Countries", d.countries, country)}${list("Devices", d.devices, (n) => n ? n[0].toUpperCase() + n.slice(1) : "Unknown")}</div>`;
+    out.innerHTML = `<div class="dgrid">${list("Top pages", d.pages, (n) => n || "/")}${list("Came from", d.referrers, (n) => n || "Direct or unknown")}${list("Countries", d.countries, country)}${list("Devices", d.devices, (n) => n ? n[0].toUpperCase() + n.slice(1) : "Unknown")}</div>`;
   } catch (e) {
     detailCache.delete(url);
-    cell.innerHTML = `<p class="state err">Couldn't load the details. ${esc(e.message)}</p>`;
+    out.innerHTML = `<p class="state err">Couldn't load the details. ${esc(e.message)}</p>`;
   }
 }
 
@@ -506,7 +546,7 @@ function list(title, items, name) {
 function setRange(r) {
   range = r; store.set("stats-range", r);
   document.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.range === r)));
-  detailCache.clear(); hoverIndex = null;
+  detailCache.clear();
   load();
 }
 document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => b.dataset.range !== range && setRange(b.dataset.range)));
